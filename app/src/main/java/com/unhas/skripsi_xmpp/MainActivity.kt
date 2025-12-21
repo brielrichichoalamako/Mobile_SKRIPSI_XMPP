@@ -46,7 +46,6 @@ fun MainXmppScreen() {
     val gson = remember { Gson() }
     val scrollState = rememberScrollState()
 
-    // Pasang listener pesan sekali saat composable aktif
     LaunchedEffect(Unit) {
         XmppManager.onMessageReceivedListener = { from, body ->
             scope.launch {
@@ -90,7 +89,6 @@ fun MainXmppScreen() {
                 .padding(16.dp)
                 .verticalScroll(scrollState)
         ) {
-            // Tombol connect
             Button(
                 onClick = {
                     scope.launch {
