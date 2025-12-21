@@ -14,19 +14,14 @@ object XmppManager {
     private const val TAG = "XmppManager"
 
     // ==== KONFIG SERVER ====
-    private const val XMPP_DOMAIN = "briel-pc.local"   // domain Openfire
-    private const val XMPP_HOST   = "172.20.10.6"      // IP PC Openfire (tethering)
-    private const val XMPP_PORT   = 5222               // port client-to-server
+    private const val XMPP_DOMAIN = "briel-pc.local"
+    private const val XMPP_HOST   = "172.20.10.6"
+    private const val XMPP_PORT   = 5222
 
-    private const val USERNAME    = "mobile"           // user Android
-    private const val PASSWORD    = "mobilepass"       // password Android
+    private const val USERNAME    = "mobile"
+    private const val PASSWORD    = "mobilepass"
     // ========================
 
-    /**
-     * Dipanggil UI ketika ada pesan baru.
-     * from = "esp32@briel-pc.local"
-     * body = JSON string dari ESP32.
-     */
     var onMessageReceivedListener: ((from: String, body: String) -> Unit)? = null
 
     @Volatile
@@ -43,7 +38,6 @@ object XmppManager {
             .setXmppDomain(XMPP_DOMAIN)
             .setHost(XMPP_HOST)
             .setPort(XMPP_PORT)
-            // TLS dimatikan untuk jaringan lokal (biar nggak SSLHandshakeException)
             .setSecurityMode(ConnectionConfiguration.SecurityMode.disabled)
             .setCompressionEnabled(false)
             .setSendPresence(true)
@@ -75,23 +69,18 @@ object XmppManager {
     }
 
     private fun setupIncomingListeners(conn: AbstractXMPPConnection) {
-        // (Opsional) masih boleh pakai ChatManager, tapi sekarang kita juga
-        // pakai listener mentah supaya tidak ketinggalan pesan apa pun.
         val chatManager = ChatManager.getInstanceFor(conn)
         chatManager.addIncomingListener { from, message, _ ->
             val body = message.body ?: return@addIncomingListener
             Log.d(TAG, "ChatManager msg from $from: $body")
             onMessageReceivedListener?.invoke(from.asBareJid().toString(), body)
         }
-
-        // Listener mentah untuk SEMUA stanza <message>
         conn.addAsyncStanzaListener({ stanza ->
             val msg = stanza as? Message ?: return@addAsyncStanzaListener
             val body = msg.body ?: return@addAsyncStanzaListener
             Log.d(TAG, "Raw stanza msg from ${msg.from}: $body")
             onMessageReceivedListener?.invoke(msg.from.asBareJid().toString(), body)
         }, StanzaTypeFilter(Message::class.java))
-
         Log.d(TAG, "Incoming listeners registered.")
     }
 
